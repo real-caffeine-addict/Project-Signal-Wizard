@@ -31,27 +31,26 @@ public class IncidentHandler {
         if (!(REQUIRED_SUPPORT_DESCRIPTIONS.contains(alert.description()) || alert.debuggingData() != null))
             return null;
         try {
-            return new AlertRecord(
-                    alert.logId(),
-                    alert.requestId(),
-                    logIncident(alert),
-                    alert.timestamp(),
-                    alert.severity(),
-                    alert.sourceComponent(),
-                    alert.description(),
-                    alert.debuggingData()
-            );
+            return AlertRecord.builder()
+                    .logId(alert.logId())
+                    .requestId(alert.requestId())
+                    .incidentId(logIncident(alert))
+                    .timestamp(alert.timestamp())
+                    .severity(alert.severity())
+                    .sourceComponent(alert.sourceComponent())
+                    .description(alert.description())
+                    .debuggingData(alert.debuggingData())
+                    .build();
         }catch (Exception e) {
-            return new AlertRecord(
-                    UUID.randomUUID(),
-                    alert.requestId(),
-                    null,
-                    Instant.now(),
-                    AlertSeverity.CRITICAL,
-                    Services.LOGGER,
-                    "Failed to log incident for" + alert.description(),
-                    parser.exceptionParser(e)
-            );
+            return AlertRecord.builder()
+                    .logId(UUID.randomUUID())
+                    .requestId(alert.requestId())
+                    .timestamp(Instant.now())
+                    .severity(AlertSeverity.CRITICAL)
+                    .sourceComponent(Services.LOGGER)
+                    .description("Failed to log incident for" + alert.description())
+                    .debuggingData(parser.exceptionParser(e))
+                    .build();
         }
     }
 

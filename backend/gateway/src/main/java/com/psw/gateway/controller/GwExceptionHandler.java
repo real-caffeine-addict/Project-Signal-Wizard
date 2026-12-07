@@ -40,16 +40,15 @@ public class GwExceptionHandler {
                 .startedAt(Instant.now())
                 .build();
 
-        AlertRecord alert = new AlertRecord(
-                UUID.randomUUID(),
-                ctx.getRequestId(),
-                null,
-                Instant.now(),
-                AlertSeverity.CRITICAL,
-                Services.GATEWAY,
-                "Missing request context at controller boundary",
-                parser.exceptionParser(e)
-        );
+        AlertRecord alert = AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(ctx.getRequestId())
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.CRITICAL)
+                .sourceComponent(Services.GATEWAY)
+                .description("Missing request context at controller boundary")
+                .debuggingData(parser.exceptionParser(e))
+                .build();
         ctx.getAlerts().add(alert);
         request.setAttribute("context", ctx);
     }
@@ -61,15 +60,14 @@ public class GwExceptionHandler {
         RequestContext ctx = (RequestContext) request.getAttribute("context");
         ctx.setStatus(500);
         ctx.setResponseBody("Internal server error");
-        ctx.getAlerts().add(new AlertRecord(
-                UUID.randomUUID(),
-                ctx.getRequestId(),
-                null,
-                Instant.now(),
-                AlertSeverity.MAJOR,
-                Services.GATEWAY,
-                "Unknown exception thrown",
-                parser.exceptionParser(e)
-        ));
+        ctx.getAlerts().add(AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(ctx.getRequestId())
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.MAJOR)
+                .sourceComponent(Services.GATEWAY)
+                .description("Unknown exception thrown")
+                .debuggingData(parser.exceptionParser(e))
+                .build());
     }
 }

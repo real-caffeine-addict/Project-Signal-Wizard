@@ -31,16 +31,14 @@ public class ContextInitUtil {
             ctx.setForwardedIp(request.getHeader("X-Forwarded-For")); //TODO: Update resolver when production infra is selected.
             ctx.setPeerIp(request.getRemoteAddr());
             if (ctx.getPeerIp() == null) {
-                ctx.getAlerts().add(new AlertRecord(
-                        UUID.randomUUID(),
-                        ctx.getRequestId(),
-                        null,
-                        Instant.now(),
-                        AlertSeverity.MINOR,
-                        Services.GATEWAY,
-                        "Remote peer address is unavailable",
-                        null
-                ));
+                ctx.getAlerts().add(AlertRecord.builder()
+                        .logId(UUID.randomUUID())
+                        .requestId(ctx.getRequestId())
+                        .timestamp(Instant.now())
+                        .severity(AlertSeverity.MINOR)
+                        .sourceComponent(Services.GATEWAY)
+                        .description("Remote peer address is unavailable")
+                        .build());
             }
     }
 

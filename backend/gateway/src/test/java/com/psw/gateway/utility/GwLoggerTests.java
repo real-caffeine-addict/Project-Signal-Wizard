@@ -35,12 +35,32 @@ class GwLoggerTests {
     @Test
     void syntheticIncidentFailureStillLogsOriginalAlertsAndReturnsFirstAvailableId() {
         AlertRecord first = alert(AlertSeverity.MAJOR, "first");
-        AlertRecord second = new AlertRecord(UUID.randomUUID(), first.requestId(), null,
-                Instant.now(), AlertSeverity.CRITICAL, Services.LOGGER, "second", null);
-        AlertRecord firstPersisted = new AlertRecord(first.logId(), first.requestId(), 91L,
-                first.timestamp(), first.severity(), first.sourceComponent(), first.description(), null);
-        AlertRecord secondPersisted = new AlertRecord(second.logId(), second.requestId(), 92L,
-                second.timestamp(), second.severity(), second.sourceComponent(), second.description(), null);
+        AlertRecord second = AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(first.requestId())
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.CRITICAL)
+                .sourceComponent(Services.LOGGER)
+                .description("second")
+                .build();
+        AlertRecord firstPersisted = AlertRecord.builder()
+                .logId(first.logId())
+                .requestId(first.requestId())
+                .incidentId(91L)
+                .timestamp(first.timestamp())
+                .severity(first.severity())
+                .sourceComponent(first.sourceComponent())
+                .description(first.description())
+                .build();
+        AlertRecord secondPersisted = AlertRecord.builder()
+                .logId(second.logId())
+                .requestId(second.requestId())
+                .incidentId(92L)
+                .timestamp(second.timestamp())
+                .severity(second.severity())
+                .sourceComponent(second.sourceComponent())
+                .description(second.description())
+                .build();
         when(incidentHandler.createIncidentIfRequired(org.mockito.ArgumentMatchers.argThat(
                 item -> item.description().equals("Request had more than one MAJOR or CRITICAL alert"))))
                 .thenThrow(new IllegalStateException("synthetic incident failed"));
@@ -111,9 +131,16 @@ class GwLoggerTests {
     @Test
     void severeAlertWithIncidentIsLoggedOnceAndReturnsId() {
         AlertRecord alert = alert(AlertSeverity.CRITICAL, "critical");
-        AlertRecord persisted = new AlertRecord(alert.logId(), alert.requestId(), 91L,
-                alert.timestamp(), alert.severity(), alert.sourceComponent(),
-                alert.description(), alert.debuggingData());
+        AlertRecord persisted = AlertRecord.builder()
+                .logId(alert.logId())
+                .requestId(alert.requestId())
+                .incidentId(91L)
+                .timestamp(alert.timestamp())
+                .severity(alert.severity())
+                .sourceComponent(alert.sourceComponent())
+                .description(alert.description())
+                .debuggingData(alert.debuggingData())
+                .build();
         when(incidentHandler.createIncidentIfRequired(alert)).thenReturn(persisted);
 
         assertThat(logger.logRequest(context(List.of(alert)))).isEqualTo(91L);
@@ -124,9 +151,15 @@ class GwLoggerTests {
     @Test
     void persistenceFailureAlertIsLoggedOnceAndDoesNotExposeIncidentId() {
         AlertRecord alert = alert(AlertSeverity.MAJOR, "major");
-        AlertRecord fallback = new AlertRecord(UUID.randomUUID(), alert.requestId(), null,
-                Instant.now(), AlertSeverity.CRITICAL, Services.INCIDENTS,
-                "Failed to log incident", Map.of("message", "offline"));
+        AlertRecord fallback = AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(alert.requestId())
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.CRITICAL)
+                .sourceComponent(Services.INCIDENTS)
+                .description("Failed to log incident")
+                .debuggingData(Map.of("message", "offline"))
+                .build();
         when(incidentHandler.createIncidentIfRequired(alert)).thenReturn(fallback);
 
         assertThat(logger.logRequest(context(List.of(alert)))).isNull();
@@ -137,9 +170,15 @@ class GwLoggerTests {
     void multipleSevereAlertsCreateOneSyntheticAlertAndProcessEachOriginalOnce() {
         AlertRecord first = alert(AlertSeverity.MAJOR, "first");
         AlertRecord second = alert(AlertSeverity.CRITICAL, "second");
-        AlertRecord synthetic = new AlertRecord(UUID.randomUUID(), first.requestId(), 7L,
-                Instant.now(), AlertSeverity.CRITICAL, Services.LOGGER,
-                "Request had more than one MAJOR or CRITICAL alert", null);
+        AlertRecord synthetic = AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(first.requestId())
+                .incidentId(7L)
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.CRITICAL)
+                .sourceComponent(Services.LOGGER)
+                .description("Request had more than one MAJOR or CRITICAL alert")
+                .build();
         when(incidentHandler.createIncidentIfRequired(org.mockito.ArgumentMatchers.argThat(
                 item -> item.description().equals("Request had more than one MAJOR or CRITICAL alert"))))
                 .thenReturn(synthetic);
@@ -156,9 +195,15 @@ class GwLoggerTests {
     @Test
     void unicodeAndMultilineDiagnosticsRemainInStructuredAlertData() {
         UUID requestId = UUID.randomUUID();
-        AlertRecord alert = new AlertRecord(
-                UUID.randomUUID(), requestId, null, Instant.now(), AlertSeverity.INFO,
-                Services.GATEWAY, "תקלה – failure", Map.of("diagnostic", "שורה ראשונה\nsecond line ☃"));
+        AlertRecord alert = AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(requestId)
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.INFO)
+                .sourceComponent(Services.GATEWAY)
+                .description("תקלה – failure")
+                .debuggingData(Map.of("diagnostic", "שורה ראשונה\nsecond line ☃"))
+                .build();
 
         logger.logRequest(context(List.of(alert)));
 
@@ -171,13 +216,30 @@ class GwLoggerTests {
     @Test
     void severalQualifyingAlertsAreEachProcessedExactlyOnce() {
         AlertRecord first = alert(AlertSeverity.MAJOR, "first");
-        AlertRecord second = new AlertRecord(UUID.randomUUID(), first.requestId(), null,
-                Instant.now(), AlertSeverity.MAJOR, Services.LOGGER, "second", null);
-        AlertRecord third = new AlertRecord(UUID.randomUUID(), first.requestId(), null,
-                Instant.now(), AlertSeverity.CRITICAL, Services.LOGGER, "third", null);
-        AlertRecord synthetic = new AlertRecord(UUID.randomUUID(), first.requestId(), null,
-                Instant.now(), AlertSeverity.CRITICAL, Services.LOGGER,
-                "Request had more than one MAJOR or CRITICAL alert", null);
+        AlertRecord second = AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(first.requestId())
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.MAJOR)
+                .sourceComponent(Services.LOGGER)
+                .description("second")
+                .build();
+        AlertRecord third = AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(first.requestId())
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.CRITICAL)
+                .sourceComponent(Services.LOGGER)
+                .description("third")
+                .build();
+        AlertRecord synthetic = AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(first.requestId())
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.CRITICAL)
+                .sourceComponent(Services.LOGGER)
+                .description("Request had more than one MAJOR or CRITICAL alert")
+                .build();
         when(incidentHandler.createIncidentIfRequired(org.mockito.ArgumentMatchers.argThat(
                 item -> item.description().equals("Request had more than one MAJOR or CRITICAL alert"))))
                 .thenReturn(synthetic);
@@ -200,7 +262,13 @@ class GwLoggerTests {
     }
 
     private AlertRecord alert(AlertSeverity severity, String description) {
-        return new AlertRecord(UUID.randomUUID(), UUID.randomUUID(), null, Instant.now(),
-                severity, Services.LOGGER, description, null);
+        return AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(UUID.randomUUID())
+                .timestamp(Instant.now())
+                .severity(severity)
+                .sourceComponent(Services.LOGGER)
+                .description(description)
+                .build();
     }
 }

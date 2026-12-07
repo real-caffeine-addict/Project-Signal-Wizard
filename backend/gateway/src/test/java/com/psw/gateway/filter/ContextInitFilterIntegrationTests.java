@@ -82,8 +82,15 @@ class ContextInitFilterIntegrationTests {
             context.setStatus(503);
             context.setResponseBody("temporarily unavailable");
             ((HttpServletResponse) res).setStatus(202);
-            context.getAlerts().add(new AlertRecord(UUID.randomUUID(), context.getRequestId(), null,
-                    Instant.now(), AlertSeverity.MAJOR, Services.LOGGER, "Downstream service is unavailable", Map.of()));
+            context.getAlerts().add(AlertRecord.builder()
+                    .logId(UUID.randomUUID())
+                    .requestId(context.getRequestId())
+                    .timestamp(Instant.now())
+                    .severity(AlertSeverity.MAJOR)
+                    .sourceComponent(Services.LOGGER)
+                    .description("Downstream service is unavailable")
+                    .debuggingData(Map.of())
+                    .build());
         });
 
         assertThat(response.getStatus()).isEqualTo(503);
@@ -148,9 +155,15 @@ class ContextInitFilterIntegrationTests {
         filter.doFilter(request, response, (req, res) -> {
             RequestContext context = (RequestContext) req.getAttribute("context");
             requestId.set(context.getRequestId());
-            context.getAlerts().add(new AlertRecord(
-                    UUID.randomUUID(), context.getRequestId(), null, Instant.now(),
-                    AlertSeverity.INFO, Services.LOGGER, "diagnostic", Map.of()));
+            context.getAlerts().add(AlertRecord.builder()
+                    .logId(UUID.randomUUID())
+                    .requestId(context.getRequestId())
+                    .timestamp(Instant.now())
+                    .severity(AlertSeverity.INFO)
+                    .sourceComponent(Services.LOGGER)
+                    .description("diagnostic")
+                    .debuggingData(Map.of())
+                    .build());
         });
 
         assertThat(requestLogs.list).hasSize(1);

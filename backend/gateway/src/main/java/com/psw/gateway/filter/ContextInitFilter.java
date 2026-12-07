@@ -59,16 +59,15 @@ public class ContextInitFilter extends OncePerRequestFilter {
         } catch (Exception e) {
             ctx.setStatus(500);
             ctx.setResponseBody("Internal server error");
-            ctx.getAlerts().add(new AlertRecord(
-                    UUID.randomUUID(),
-                    ctx.getRequestId(),
-                    null,
-                    Instant.now(),
-                    AlertSeverity.MAJOR,
-                    Services.GATEWAY,
-                    "Unknown exception thrown",
-                    parser.exceptionParser(e)
-            ));
+            ctx.getAlerts().add(AlertRecord.builder()
+                    .logId(UUID.randomUUID())
+                    .requestId(ctx.getRequestId())
+                    .timestamp(Instant.now())
+                    .severity(AlertSeverity.MAJOR)
+                    .sourceComponent(Services.GATEWAY)
+                    .description("Unknown exception thrown")
+                    .debuggingData(parser.exceptionParser(e))
+                    .build());
         } finally {
             if (ctx.getStatus() == 0) {
                 ctx.setStatus(response.getStatus());

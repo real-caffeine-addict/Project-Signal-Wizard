@@ -62,8 +62,14 @@ class GwExceptionHandlerTests {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/app/documents/41");
         RequestContext context = RequestContext.builder().requestId(UUID.randomUUID())
                 .path(request.getRequestURI()).status(200).responseBody("partial result").build();
-        AlertRecord earlier = new AlertRecord(UUID.randomUUID(), context.getRequestId(), null,
-                Instant.now(), AlertSeverity.INFO, Services.GATEWAY, "earlier event", null);
+        AlertRecord earlier = AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(context.getRequestId())
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.INFO)
+                .sourceComponent(Services.GATEWAY)
+                .description("earlier event")
+                .build();
         context.getAlerts().add(earlier);
         request.setAttribute("context", context);
 

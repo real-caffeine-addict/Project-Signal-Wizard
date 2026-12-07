@@ -151,9 +151,15 @@ class IncidentFlowHttpIntegrationTests {
     }
 
     private AlertRecord alert() {
-        return new AlertRecord(UUID.randomUUID(), UUID.randomUUID(), null,
-                Instant.parse("2026-07-01T12:30:00Z"), AlertSeverity.MAJOR,
-                Services.GATEWAY, "Downstream service is unavailable", Map.of("diagnostic", "שרטוט\nsecond line"));
+        return AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(UUID.randomUUID())
+                .timestamp(Instant.parse("2026-07-01T12:30:00Z"))
+                .severity(AlertSeverity.MAJOR)
+                .sourceComponent(Services.GATEWAY)
+                .description("Downstream service is unavailable")
+                .debuggingData(Map.of("diagnostic", "שרטוט\nsecond line"))
+                .build();
     }
 
     private RequestContext context(AlertRecord alert) {

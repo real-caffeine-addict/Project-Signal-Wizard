@@ -90,7 +90,14 @@ class IncidentHandlerTests {
     }
 
     private AlertRecord alert(String description, Map<String, Object> debuggingData) {
-        return new AlertRecord(UUID.randomUUID(), UUID.randomUUID(), null, Instant.now(),
-                AlertSeverity.MAJOR, Services.GATEWAY, description, debuggingData);
+        return AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(UUID.randomUUID())
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.MAJOR)
+                .sourceComponent(Services.GATEWAY)
+                .description(description)
+                .debuggingData(debuggingData)
+                .build();
     }
 }

@@ -106,10 +106,15 @@ class IncidentFlowEndToEndTests {
     }
 
     private AlertRecord qualifyingAlert(UUID requestId) {
-        return new AlertRecord(
-                UUID.randomUUID(), requestId, null, Instant.now(), AlertSeverity.MAJOR,
-                Services.GATEWAY, "Downstream service is unavailable",
-                Map.of("downstream", "projects"));
+        return AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(requestId)
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.MAJOR)
+                .sourceComponent(Services.GATEWAY)
+                .description("Downstream service is unavailable")
+                .debuggingData(Map.of("downstream", "projects"))
+                .build();
     }
 
     private RequestContext context(UUID requestId, AlertRecord alert) {

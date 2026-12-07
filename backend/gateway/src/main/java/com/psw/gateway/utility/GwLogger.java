@@ -50,16 +50,15 @@ public class GwLogger {
     }
 
     public void logResponseOwnershipViolation (UUID requestId){
-        AlertRecord ownershipViolationRecord = new AlertRecord(
-                UUID.randomUUID(),
-                requestId,
-                null,
-                Instant.now(),
-                AlertSeverity.CRITICAL,
-                Services.GATEWAY,
-                "Response ownership violation detected",
-                Map.of("ownershipState", "committed outside gateway")
-        );
+        AlertRecord ownershipViolationRecord = AlertRecord.builder()
+                .logId(UUID.randomUUID())
+                .requestId(requestId)
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.CRITICAL)
+                .sourceComponent(Services.GATEWAY)
+                .description("Response ownership violation detected")
+                .debuggingData(Map.of("ownershipState", "committed outside gateway"))
+                .build();
         alertHandler(List.of(ownershipViolationRecord), requestId);
     }
 
@@ -117,27 +116,24 @@ public class GwLogger {
 
     private AlertRecord requestErrorHandler (UUID requestId){
         try {
-            return incidentHandler.createIncidentIfRequired(new AlertRecord(
-                    UUID.randomUUID(),
-                    requestId,
-                    null,
-                    Instant.now(),
-                    AlertSeverity.CRITICAL,
-                    Services.LOGGER,
-                    "Request had more than one MAJOR or CRITICAL alert",
-                    null
-            ));
+            return incidentHandler.createIncidentIfRequired(AlertRecord.builder()
+                    .logId(UUID.randomUUID())
+                    .requestId(requestId)
+                    .timestamp(Instant.now())
+                    .severity(AlertSeverity.CRITICAL)
+                    .sourceComponent(Services.LOGGER)
+                    .description("Request had more than one MAJOR or CRITICAL alert")
+                    .build());
         }catch (Exception e){
-            return new AlertRecord(
-                    UUID.randomUUID(),
-                    requestId,
-                    null,
-                    Instant.now(),
-                    AlertSeverity.CRITICAL,
-                    Services.LOGGER,
-                    "Failed to log incident",
-                    exceptionParser.exceptionParser(e)
-            );
+            return AlertRecord.builder()
+                    .logId(UUID.randomUUID())
+                    .requestId(requestId)
+                    .timestamp(Instant.now())
+                    .severity(AlertSeverity.CRITICAL)
+                    .sourceComponent(Services.LOGGER)
+                    .description("Failed to log incident")
+                    .debuggingData(exceptionParser.exceptionParser(e))
+                    .build();
         }
     }
 }

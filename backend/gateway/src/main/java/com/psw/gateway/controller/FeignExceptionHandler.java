@@ -30,16 +30,15 @@ public class FeignExceptionHandler {
         Request feignRequest = e.request();
         ctx.setStatus(500);
         ctx.setResponseBody("Internal server error");
-        ctx.getAlerts().add(new AlertRecord(
-                logHeaderResolver(feignRequest),
-                ctx.getRequestId(),
-                null,
-                Instant.now(),
-                AlertSeverity.MAJOR,
-                Services.GATEWAY,
-                "Unknown exception thrown at downstream service",
-                parser.exceptionParser(e)
-        ));
+        ctx.getAlerts().add(AlertRecord.builder()
+                .logId(logHeaderResolver(feignRequest))
+                .requestId(ctx.getRequestId())
+                .timestamp(Instant.now())
+                .severity(AlertSeverity.MAJOR)
+                .sourceComponent(Services.GATEWAY)
+                .description("Unknown exception thrown at downstream service")
+                .debuggingData(parser.exceptionParser(e))
+                .build());
     }
 
     private UUID logHeaderResolver (Request request) {
